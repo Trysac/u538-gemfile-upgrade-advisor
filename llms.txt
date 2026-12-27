@@ -1,16 +1,15 @@
 # gemfile-upgrade-advisor
 
-> Reads Gemfile.lock and builds an upgrade plan ordered by risk, with version jumps, shared constraints and changelog notes Gem `u538-gemfile-upgrade-advisor`, module `Trysac::GemfileUpgradeAdvisor`, MIT licensed, Ruby >= 4.0,
-> standard library only.
+> Reads Gemfile.lock and builds an upgrade plan ordered by risk, with version jumps, shared constraints and changelog notes. Gem `u538-gemfile-upgrade-advisor`, module `Trysac::GemfileUpgradeAdvisor`, MIT licensed, Ruby >= 4.0, standard library only (plus rake for the task).
 
 ## Docs
 
-- [README](README.md): problem, install, usage example
-- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
-- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
+- [README](README.md): problem, install, usage example, public API
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its modules
 - [Testing](docs/TESTING.md): how to run and extend the specs
+- [Security](docs/SECURITY.md): threat model and input limits
+- [Project](docs/PROJECT.md): objective, scope and out of scope
 
 ## Optional
 
 - [Stack](docs/STACK.md): tools used and discarded
-- [Changelog](CHANGELOG.md): release history

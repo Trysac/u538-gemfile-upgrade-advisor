@@ -1,32 +1,30 @@
 # Architecture
 
-## Purpose
+`Trysac::GemfileUpgradeAdvisor` turns a `Gemfile.lock` and a local version catalogue into an upgrade plan.
 
-The gem `u538-gemfile-upgrade-advisor` is a small, dependency-free Ruby library: Reads Gemfile.lock and builds an upgrade plan ordered by risk, with version jumps, shared constraints and changelog notes
+## Flow
 
-## Shape
+1. `Lockfile.parse` checks size, UTF-8 and merge conflict marks (raising `InvalidLockfile` with the line), then uses `Bundler::LockfileParser` and keeps the name, version, source kind and dependencies of each gem.
+2. `Catalogue` validates the JSON (size, nesting, entry count, version format, safe changelog paths) and answers `entry` and `changelog` lookups; it never touches the network.
+3. `Planner` selects the gems whose available version is newer, groups them with `Groups` (exact `=` constraints), reports blockers, classifies jumps with `VersionJump`, extracts notes with `Changelog` and scores with `Risk`.
+4. `Plan#to_markdown` renders the result. Steps are sorted by risk and then by name, so the output is byte-identical between runs.
 
-```text
-caller code --> require "trysac/gemfile_upgrade_advisor" (lib/trysac/gemfile_upgrade_advisor.rb)
-                    |
-                    +-- module Trysac::GemfileUpgradeAdvisor (lib/trysac/gemfile_upgrade_advisor/)
-                          +-- modules with pure module functions; no I/O, no global mutable state
-                          +-- @api private helpers (optional)
-```
+## Modules
 
-- **Public API**: every public module, class, constant and method under `lib/` that is not marked
-  `@api private`. Private helpers may change without a major version.
-- **Errors**: invalid input raises an `ArgumentError` subclass of the library (such as
-  `BlankInputError`) documented with `@raise`. The library never prints, exits, monkey-patches
-  core classes or changes global state.
-- **Side effects**: none. If a feature needs I/O, accept an IO object, a string or a small duck
-  type instead of opening files, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.rb` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+| File | Responsibility |
+|---|---|
+| `error.rb` | `Error` base class with a stable `code`, `InvalidLockfile`, `InvalidCatalogue` |
+| `lockfile.rb` | Lock file reading |
+| `catalogue.rb` | Catalogue loading and validation |
+| `version_jump.rb` | patch/minor/major classification, including the 0.x rule |
+| `risk.rb` | Weights (`Risk::WEIGHTS`) and scoring |
+| `groups.rb` | Union-find over exact constraints |
+| `changelog.rb` | Lines between two versions that match the keywords |
+| `planner.rb`, `plan.rb` | Plan building and Markdown rendering |
+| `rake_tasks.rb` | The `upgrade:plan` task |
 
 ## Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- The Rake task lives in `lib/` and is loaded with `require "trysac/gemfile_upgrade_advisor/rake_tasks"` or `rake -f`, because the library does not own a Rakefile.
+- A blocker that belongs to the same exact-constraint group is ignored, since the group moves as a whole.
+- Input caps: lock file and catalogue 5 MiB, 20000 gems, JSON nesting 8, changelog 2 MiB and 20 lines per gem.
